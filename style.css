@@ -183,7 +183,7 @@ body {
     width: 100%;
     height: 480px;
     display: block;
-    filter: sepia(0.4) hue-rotate(-15deg) contrast(0.9) saturate(0.85);
+    filter: sepia(0.5) hue-rotate(-20deg) contrast(0.95) saturate(0.7) brightness(0.92);
     background-color: var(--color-paper-dark);
 }
 
@@ -192,50 +192,148 @@ body {
     font-family: var(--font-body) !important;
 }
 
-/* Custom Marker Styling (divIcon) */
+/* Custom Zoom Controls (Parchment/Copper theme) */
+.custom-zoom-controls {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background-color: var(--color-paper);
+    border: 2px solid var(--color-leather);
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(44, 36, 30, 0.25);
+    padding: 5px;
+    z-index: 1000;
+}
+
+.custom-zoom-controls button {
+    width: 32px;
+    height: 32px;
+    background-color: var(--color-paper-dark);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    outline: none;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.custom-zoom-controls button:hover {
+    background-color: var(--color-accent);
+    color: white;
+    border-color: var(--color-accent);
+    transform: scale(1.08);
+}
+
+.custom-zoom-controls button:active {
+    transform: scale(0.95);
+}
+
+/* Custom 3D Pushpin Marker Styling */
 .custom-vintage-pin {
     background: none;
     border: none;
+    width: 0 !important;
+    height: 0 !important;
 }
 
-.vintage-pin-dot {
-    width: 14px;
-    height: 14px;
-    background-color: var(--color-accent);
-    border: 2px solid var(--color-paper);
-    border-radius: 50%;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.3s;
+.vintage-pushpin {
+    position: relative;
+    width: 24px;
+    height: 36px;
+    transform: translate(-12px, -36px); /* Pins tip coordinates directly to map center */
     cursor: grab;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.custom-vintage-pin:hover .vintage-pin-dot {
-    transform: scale(1.3);
+.vintage-pushpin:hover {
+    transform: translate(-12px, -38px) scale(1.1);
 }
 
-.custom-vintage-pin.active .vintage-pin-dot {
-    background-color: var(--color-olive);
-    box-shadow: 0 0 10px var(--color-olive);
-    transform: scale(1.2);
-}
-
-.custom-vintage-pin.dragging .vintage-pin-dot {
-    background-color: var(--color-leather);
+.custom-vintage-pin.dragging .vintage-pushpin {
     cursor: grabbing;
+    transform: translate(-12px, -38px) scale(1.15);
+    transition: none;
+}
+
+/* Round 3D shiny sphere head */
+.pushpin-head {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 6px 6px, #ff5757 0%, #a80404 65%, #6e0000 100%);
+    box-shadow: 
+        inset -2px -2px 4px rgba(0, 0, 0, 0.4),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.4),
+        0 3px 6px rgba(0,0,0,0.35);
+    z-index: 3;
+    transition: background 0.3s, box-shadow 0.3s;
+}
+
+/* Glowing Brass Gold when Active */
+.custom-vintage-pin.active .pushpin-head {
+    background: radial-gradient(circle at 6px 6px, #ffe475 0%, #b8910c 65%, #694e00 100%);
+    box-shadow: 
+        inset -2px -2px 4px rgba(0, 0, 0, 0.4),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.6),
+        0 0 14px rgba(184, 145, 12, 0.8);
+}
+
+/* Soft copper shade when dragged */
+.custom-vintage-pin.dragging .pushpin-head {
+    background: radial-gradient(circle at 6px 6px, #d68974 0%, #854030 65%, #42160d 100%);
+}
+
+/* Metal needle */
+.pushpin-needle {
+    position: absolute;
+    top: 18px;
+    left: 11px;
+    width: 2px;
+    height: 18px;
+    background: linear-gradient(to right, #ddd 0%, #999 50%, #555 100%);
+    z-index: 2;
+}
+
+/* Realistic tilted cast shadow */
+.pushpin-shadow {
+    position: absolute;
+    top: 28px;
+    left: 12px;
+    width: 18px;
+    height: 7px;
+    background: rgba(44, 36, 30, 0.4);
+    filter: blur(1.5px);
+    transform: skewX(-45deg);
+    transform-origin: left top;
+    border-radius: 50%;
+    z-index: 1;
 }
 
 .vintage-pin-label {
     position: absolute;
-    top: -20px;
+    top: -22px;
     left: 50%;
     transform: translateX(-50%);
     font-family: var(--font-hand);
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     font-weight: bold;
     color: var(--color-text);
     white-space: nowrap;
-    text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+    text-shadow: 1px 1px 0px rgba(255, 255, 255, 0.85);
     pointer-events: none;
+    z-index: 4;
 }
 
 /* Tooltip design for leaflet map dragging */

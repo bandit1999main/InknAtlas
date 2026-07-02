@@ -91,12 +91,13 @@ function renderActiveJournal() {
 
 // Initialize Leaflet Map
 function initMap() {
-    // Start centered between Europe and Asia
+    // Start centered between Europe and Asia, disable default zoomControl
     map = L.map('travel-map', {
         center: [30, 70],
         zoom: 3,
         minZoom: 2,
-        maxZoom: 15
+        maxZoom: 15,
+        zoomControl: false
     });
 
     // CartoDB Voyager tiles (clean, beautiful layout colored via sepia filter)
@@ -105,6 +106,10 @@ function initMap() {
         subdomains: 'abcd',
         maxZoom: 20
     }).addTo(map);
+
+    // Wire Custom Zoom Buttons
+    document.getElementById("zoom-in").addEventListener("click", () => map.zoomIn());
+    document.getElementById("zoom-out").addEventListener("click", () => map.zoomOut());
 
     // Map click handler to drop temporary pin for adding new entries
     map.on('click', function(e) {
@@ -115,18 +120,22 @@ function initMap() {
         document.getElementById("map-x").value = lat;
         document.getElementById("map-y").value = lng;
 
-        // Position temporary marker
+        // Position temporary marker (using customized blue gemstone pushpin head)
         if (tempMarker) {
             tempMarker.setLatLng(e.latlng);
         } else {
             const tempIcon = L.divIcon({
                 className: 'custom-vintage-pin active',
                 html: `
-                    <div class="vintage-pin-dot" style="background-color: var(--color-accent); border-style: dashed;"></div>
-                    <div class="vintage-pin-label">New Memory</div>
+                    <div class="vintage-pushpin">
+                        <div class="pushpin-head" style="background: radial-gradient(circle at 6px 6px, #8dcbff 0%, #1c52a3 65%, #0d2859 100%); box-shadow: 0 0 12px rgba(28, 82, 163, 0.7), inset -2px -2px 4px rgba(0, 0, 0, 0.4), inset 2px 2px 4px rgba(255, 255, 255, 0.4);"></div>
+                        <div class="pushpin-needle"></div>
+                        <div class="pushpin-shadow"></div>
+                        <div class="vintage-pin-label">New Pin</div>
+                    </div>
                 `,
-                iconSize: [14, 14],
-                iconAnchor: [7, 7]
+                iconSize: [24, 36],
+                iconAnchor: [12, 36]
             });
             tempMarker = L.marker(e.latlng, {
                 icon: tempIcon,
@@ -174,15 +183,19 @@ function renderMapAndRoutes() {
     memories.forEach((mem, index) => {
         const isSelfActive = index === activeIndex;
 
-        // Create Custom CSS DivIcon
+        // Create Custom CSS 3D Pushpin divIcon
         const icon = L.divIcon({
             className: `custom-vintage-pin ${isSelfActive ? 'active' : ''}`,
             html: `
-                <div class="vintage-pin-dot"></div>
-                <div class="vintage-pin-label">${mem.title.split(' ')[0]}</div>
+                <div class="vintage-pushpin">
+                    <div class="pushpin-head"></div>
+                    <div class="pushpin-needle"></div>
+                    <div class="pushpin-shadow"></div>
+                    <div class="vintage-pin-label">${mem.title.split(' ')[0]}</div>
+                </div>
             `,
-            iconSize: [14, 14],
-            iconAnchor: [7, 7]
+            iconSize: [24, 36],
+            iconAnchor: [12, 36]
         });
 
         // Add Marker
@@ -193,7 +206,6 @@ function renderMapAndRoutes() {
 
         // Pan to selected pin on load
         if (isSelfActive && tempMarker === null) {
-            // Gently pan without snapping if map is loaded
             map.panTo([mem.lat, mem.lng]);
         }
 

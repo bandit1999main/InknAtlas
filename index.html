@@ -33,8 +33,15 @@
                         <h2>Travel Route Map</h2>
                         <span class="hint">Click pins to explore memories</span>
                     </div>
+                    <div class="map-wrapper" style="position: relative; overflow: hidden; border-radius: 6px;">
                         <!-- Leaflet Map Container -->
                         <div id="travel-map" style="height: 480px; border-radius: 6px; z-index: 1;"></div>
+                        
+                        <!-- Custom Zoom Controls (parchment/copper HUD) -->
+                        <div class="custom-zoom-controls" style="z-index: 1000;">
+                            <button id="zoom-in" title="Zoom In">+</button>
+                            <button id="zoom-out" title="Zoom Out">-</button>
+                        </div>
                     </div>
                 </div>
 
