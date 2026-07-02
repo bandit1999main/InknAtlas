@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wanderlust Chronicles - My Travel Scrapbook</title>
+    <!-- Google Fonts for premium serif headings & realistic handwriting notes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="scrapbook-app">
+        <!-- Leather Journal Cover/Header -->
+        <header class="journal-header">
+            <div class="header-content">
+                <span class="journal-tag">Est. 2026</span>
+                <h1>Wanderlust Chronicles</h1>
+                <p class="subtitle">A Hand-Curated Map of Memories & Scrapbooked Journeys</p>
+            </div>
+        </header>
+
+        <!-- Main Layout Grid -->
+        <main class="scrapbook-container">
+            <!-- Left Side: Map & Creator Form -->
+            <section class="left-column">
+                <!-- Antique Interactive Map Card -->
+                <div class="card map-card">
+                    <div class="card-tape tape-top-right"></div>
+                    <div class="card-header">
+                        <h2>Travel Route Map</h2>
+                        <span class="hint">Click pins to explore memories</span>
+                    </div>
+                    <div class="map-wrapper">
+                        <!-- Custom SVG interactive Map with coordinates -->
+                        <svg id="travel-map" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Background parchment look handled in CSS -->
+                            <rect width="800" height="500" rx="15" fill="none" class="map-bg"/>
+                            
+                            <!-- Custom drawn world continent outlines (simplified stylistic vector map) -->
+                            <g class="continents" fill="var(--color-continent)" stroke="var(--color-continent-border)" stroke-width="1.5">
+                                <!-- Stylized landmass blobs for a warm vintage look -->
+                                <path d="M 50 150 Q 80 120 120 130 T 200 120 T 250 180 T 220 250 T 180 320 T 100 280 T 60 200 Z" /> <!-- N. America style -->
+                                <path d="M 180 320 Q 210 330 250 380 T 220 480 T 160 450 T 150 380 Z" /> <!-- S. America style -->
+                                <path d="M 380 120 Q 420 80 480 100 T 550 120 T 620 100 T 700 150 T 650 250 T 550 200 Z" /> <!-- Eurasia style -->
+                                <path d="M 400 220 Q 460 220 480 270 T 490 350 T 430 420 T 360 360 T 380 280 Z" /> <!-- Africa style -->
+                                <path d="M 600 350 Q 650 330 680 360 T 660 420 T 580 400 Z" /> <!-- Australia style -->
+                                <path d="M 540 280 Q 560 270 580 290 T 560 320 Z" /> <!-- SE Asia island style -->
+                                <path d="M 120 80 Q 140 60 180 70 Z" /> <!-- Greenland style -->
+                            </g>
+                            
+                            <!-- Path connections between travel destinations (dynamically populated) -->
+                            <path id="route-path" d="" fill="none" stroke="var(--color-accent)" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round" />
+                            
+                            <!-- Group of Pins (dynamically populated) -->
+                            <g id="map-pins"></g>
+                            
+                            <!-- Group of dynamic tooltips (pointer-events none) -->
+                            <g id="map-tooltip" pointer-events="none"></g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Postcard Style Memory Creator Form -->
+                <div class="card postcard-card">
+                    <div class="card-tape tape-top-left"></div>
+                    <div class="postage-stamp"></div>
+                    <div class="card-header">
+                        <h2>Log a New Memory</h2>
+                        <p class="form-desc">Write your diary and pin it to the map</p>
+                    </div>
+                    
+                    <form id="memory-form" class="postcard-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="trip-title">Destination Title</label>
+                                <input type="text" id="trip-title" placeholder="e.g. Kyoto Cherry Blossoms" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="trip-date">Date Visited</label>
+                                <input type="date" id="trip-date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="map-x">Map X Coordinate (10 - 790)</label>
+                                <input type="number" id="map-x" min="10" max="790" placeholder="e.g. 520" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="map-y">Map Y Coordinate (10 - 490)</label>
+                                <input type="number" id="map-y" min="10" max="490" placeholder="e.g. 230" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trip-image">Photo Choice</label>
+                            <select id="trip-image">
+                                <option value="kyoto">Kyoto Garden (Watercolor)</option>
+                                <option value="paris">Paris Cafe (Watercolor)</option>
+                                <option value="swiss">Swiss Alps (Watercolor)</option>
+                                <option value="bali">Bali Beach (Watercolor)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trip-story">Journal Entry / Story</label>
+                            <textarea id="trip-story" rows="4" placeholder="How did this place make you feel? Write from the heart..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="stamp-btn">Stamp Memory</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right Side: Journal Scrapbook & Polaroid Photo -->
+            <section class="right-column">
+                <!-- Physical Notebook Scrapbook Page -->
+                <div class="scrapbook-page">
+                    <!-- Metal Binding Ring Effect at the spine of the book -->
+                    <div class="scrapbook-spine">
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                        <div class="spine-ring"></div>
+                    </div>
+
+                    <!-- Inner Page Left Side (General Trip Info & Polaroid Display) -->
+                    <div class="book-side left-page">
+                        <div class="page-header-stamp">
+                            <span id="journal-date" class="handwritten-date">July 12, 2025</span>
+                        </div>
+                        
+                        <!-- Interactive 3D Polaroid Card Deck -->
+                        <div class="polaroid-wrapper">
+                            <div class="polaroid-card" id="polaroid-card">
+                                <div class="polaroid-inner">
+                                    <!-- Front Side: Photo -->
+                                    <div class="polaroid-front">
+                                        <div class="photo-container">
+                                            <img id="polaroid-img" src="" alt="Travel Photograph">
+                                        </div>
+                                        <div class="polaroid-caption" id="polaroid-caption">Kyoto, Japan</div>
+                                    </div>
+                                    <!-- Back Side: Handwritten Note -->
+                                    <div class="polaroid-back">
+                                        <div class="postcard-lines">
+                                            <p class="handwritten-note" id="polaroid-notes">We walked down the path lined with red lanterns, eating warm dango in the crisp evening air.</p>
+                                            <div class="stamp-mark">PASSPORT APPROVED</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="hint-tap">Click photo to flip for diary note</span>
+                        </div>
+                    </div>
+
+                    <!-- Inner Page Right Side (Journal Lines & Scrapbook Elements) -->
+                    <div class="book-side right-page">
+                        <div class="coffee-stain"></div>
+                        <div class="journal-title-section">
+                            <span class="country-tag" id="journal-country">Japan</span>
+                            <h2 id="journal-title" class="handwritten-title">Kyoto Chronicles</h2>
+                        </div>
+                        
+                        <!-- Lined paper effect with travel text -->
+                        <div class="journal-text-lines">
+                            <p id="journal-story" class="handwritten-diary">
+                                The beauty of the temples here is beyond words. As the sun set, the orange glow bathed the wooden pagodas in gold. We spent hours just sitting in the Zen garden, listening to the drip of the water basin. Time slows down in Kyoto. I never want to forget the smell of tatami and green tea.
+                            </p>
+                        </div>
+                        
+                        <div class="scrapbook-stickers">
+                            <span class="sticker postage-label">PAR AVION</span>
+                            <span class="sticker pressed-flower">✿</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trip memory selector bar (Bottom) -->
+                <div class="card list-card">
+                    <div class="card-tape tape-top-right"></div>
+                    <div class="card-header">
+                        <h2>Memory Index</h2>
+                    </div>
+                    <ul class="memory-list" id="memory-list">
+                        <!-- Dynamically filled with list items -->
+                    </ul>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Core App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
