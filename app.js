@@ -1,15 +1,15 @@
 /* ==========================================================================
-   Wanderlust Chronicles - Core Application Script
+   Wanderlust Chronicles - Core Application Script (Leaflet Map Version)
    ========================================================================== */
 
-// Mock Travel Memories Data
+// Mock Travel Memories Data with real-world Latitude & Longitude coordinates
 const initialMemories = [
     {
         title: "Kyoto Cherry Blossoms",
         country: "Japan",
         date: "2025-07-12",
-        x: 620,
-        y: 200,
+        lat: 35.0116,
+        lng: 135.7681,
         image: "kyoto.png",
         story: "The beauty of the temples here is beyond words. As the sun set, the orange glow bathed the wooden pagodas in gold. We spent hours just sitting in the Zen garden, listening to the drip of the water basin. Time slows down in Kyoto. I never want to forget the smell of tatami and green tea.",
         notes: "We walked down the path lined with red lanterns, eating warm dango in the crisp evening air."
@@ -18,8 +18,8 @@ const initialMemories = [
         title: "Paris Cafe Afternoons",
         country: "France",
         date: "2025-10-05",
-        x: 395,
-        y: 130,
+        lat: 48.8566,
+        lng: 2.3522,
         image: "paris.png",
         story: "Autumn in Paris is magical. The golden leaves cover the cobblestone streets like a soft carpet. We spent our mornings at a small sidewalk cafe near Saint-Germain, sipping dark espresso and sharing flaky croissants. The smell of fresh rain on asphalt mixed with warm pastry will always remind me of this place.",
         notes: "We sat under the red awning for hours, sketching the people passing by in the rain."
@@ -28,8 +28,8 @@ const initialMemories = [
         title: "Alps Chalet Adventure",
         country: "Switzerland",
         date: "2026-02-18",
-        x: 415,
-        y: 110,
+        lat: 46.6242,
+        lng: 8.0414,
         image: "swiss.png",
         story: "The train ride up to Grindelwald was spectacular, winding through pine trees heavy with snow. Our chalet was warm, with a crackling fireplace and views of the Eiger north face. We spent the days hiking snowy trails, breathing in the purest mountain air. At night, we melted local cheese for fondue.",
         notes: "The fireplace crackled as snow fell outside. The absolute silence of the mountains is peaceful."
@@ -40,9 +40,13 @@ const initialMemories = [
 let memories = [...initialMemories];
 let activeIndex = 0;
 
+// Leaflet Map Objects
+let map;
+let markers = [];
+let routeLine = null;
+let tempMarker = null;
+
 // DOM Elements
-const mapPinsContainer = document.getElementById("map-pins");
-const routePath = document.getElementById("route-path");
 const memoryList = document.getElementById("memory-list");
 
 const journalDate = document.getElementById("journal-date");
@@ -85,178 +89,153 @@ function renderActiveJournal() {
     polaroidNotes.textContent = active.notes;
 }
 
-// Drag and Drop State
-let draggingIndex = null;
-const svgMap = document.getElementById("travel-map");
-const mapTooltip = document.getElementById("map-tooltip");
+// Initialize Leaflet Map
+function initMap() {
+    // Start centered between Europe and Asia
+    map = L.map('travel-map', {
+        center: [30, 70],
+        zoom: 3,
+        minZoom: 2,
+        maxZoom: 15
+    });
 
-// Helper: Translate screen mouse/touch coordinates to SVG coordinates
-function getSVGCoords(e) {
-    const rect = svgMap.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    
-    // Scale coordinate to SVG viewBox (800 x 500)
-    const x = ((clientX - rect.left) / rect.width) * 800;
-    const y = ((clientY - rect.top) / rect.height) * 500;
-    
-    // Clamp to map boundaries
-    return {
-        x: Math.min(Math.max(Math.round(x), 10), 790),
-        y: Math.min(Math.max(Math.round(y), 10), 490)
-    };
-}
+    // CartoDB Voyager tiles (clean, beautiful layout colored via sepia filter)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20
+    }).addTo(map);
 
-// Helper: Tooltip display during dragging
-function showTooltip(x, y) {
-    mapTooltip.setAttribute("display", "block");
-    mapTooltip.innerHTML = `
-        <rect class="map-tooltip-rect" x="${x - 45}" y="${y - 40}" width="90" height="22" rx="4" />
-        <text class="map-tooltip-text" x="${x}" y="${y - 25}" text-anchor="middle">X: ${x}, Y: ${y}</text>
-    `;
-}
+    // Map click handler to drop temporary pin for adding new entries
+    map.on('click', function(e) {
+        const lat = parseFloat(e.latlng.lat.toFixed(4));
+        const lng = parseFloat(e.latlng.lng.toFixed(4));
 
-function hideTooltip() {
-    mapTooltip.setAttribute("display", "none");
-}
+        // Update form coordinate inputs
+        document.getElementById("map-x").value = lat;
+        document.getElementById("map-y").value = lng;
 
-// Redraw connecting route paths instantly
-function redrawRoutePath() {
-    const sortedMemories = [...memories].sort((a, b) => new Date(a.date) - new Date(b.date));
-    if (sortedMemories.length > 1) {
-        let pathD = "";
-        sortedMemories.forEach((mem, index) => {
-            if (index === 0) {
-                pathD += `M ${mem.x} ${mem.y}`;
-            } else {
-                const prev = sortedMemories[index - 1];
-                const midX = (prev.x + mem.x) / 2;
-                const midY = (prev.y + mem.y) / 2 - 20; // curve offset
-                pathD += ` Q ${midX} ${midY}, ${mem.x} ${mem.y}`;
-            }
-        });
-        routePath.setAttribute("d", pathD);
-    } else {
-        routePath.setAttribute("d", "");
-    }
-}
+        // Position temporary marker
+        if (tempMarker) {
+            tempMarker.setLatLng(e.latlng);
+        } else {
+            const tempIcon = L.divIcon({
+                className: 'custom-vintage-pin active',
+                html: `
+                    <div class="vintage-pin-dot" style="background-color: var(--color-accent); border-style: dashed;"></div>
+                    <div class="vintage-pin-label">New Memory</div>
+                `,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+            tempMarker = L.marker(e.latlng, {
+                icon: tempIcon,
+                draggable: true
+            }).addTo(map);
 
-// Generate Pins and Routes on the SVG Map
-function renderMapAndRoutes() {
-    // 1. Clear old pins
-    mapPinsContainer.innerHTML = "";
-
-    // 2. Draw connections (Dashed path)
-    redrawRoutePath();
-
-    // 3. Draw Pins
-    memories.forEach((mem, index) => {
-        const isSelfActive = index === activeIndex;
-
-        // Group element for pin + label
-        const pinGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        pinGroup.setAttribute("class", `map-pin ${isSelfActive ? 'active' : ''}`);
-        pinGroup.setAttribute("transform", `translate(${mem.x}, ${mem.y})`);
-
-        // Decorative outer pulse (rendered behind pin)
-        if (isSelfActive) {
-            const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            pulse.setAttribute("r", "12");
-            pulse.setAttribute("fill", "var(--color-olive)");
-            pulse.setAttribute("opacity", "0.25");
-            pulse.innerHTML = `<animate attributeName="r" values="8;18;8" dur="2s" repeatCount="indefinite"/>`;
-            pinGroup.appendChild(pulse);
+            tempMarker.on('drag', (ev) => {
+                const pos = ev.target.getLatLng();
+                document.getElementById("map-x").value = parseFloat(pos.lat.toFixed(4));
+                document.getElementById("map-y").value = parseFloat(pos.lng.toFixed(4));
+            });
         }
-
-        // Inner solid circle
-        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("class", "pin-circle");
-        circle.setAttribute("r", isSelfActive ? "8" : "6");
-        pinGroup.appendChild(circle);
-
-        // Label above pin
-        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute("class", "pin-label");
-        text.setAttribute("y", "-12");
-        text.setAttribute("text-anchor", "middle");
-        text.textContent = mem.title.split(' ')[0]; // Use first word for brevity
-        pinGroup.appendChild(text);
-
-        // --- Drag Events ---
-        const startDrag = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            draggingIndex = index;
-            pinGroup.classList.add("dragging");
-            selectMemory(index);
-
-            window.addEventListener("mousemove", dragMove);
-            window.addEventListener("touchmove", dragMove, { passive: false });
-            window.addEventListener("mouseup", dragEnd);
-            window.addEventListener("touchend", dragEnd);
-
-            showTooltip(mem.x, mem.y);
-        };
-
-        pinGroup.addEventListener("mousedown", startDrag);
-        pinGroup.addEventListener("touchstart", startDrag);
-
-        // Click Event (if not dragged much)
-        pinGroup.addEventListener("click", (e) => {
-            if (e.defaultPrevented) return;
-            selectMemory(index);
-        });
-
-        mapPinsContainer.appendChild(pinGroup);
     });
 }
 
-// Real-time dragging handler
-function dragMove(e) {
-    if (draggingIndex === null) return;
-    
-    // Prevent scrolling on mobile during drag
-    if (e.cancelable) e.preventDefault();
-
-    const coords = getSVGCoords(e);
-    memories[draggingIndex].x = coords.x;
-    memories[draggingIndex].y = coords.y;
-
-    // Update active memory coordinates form display
-    document.getElementById("map-x").value = coords.x;
-    document.getElementById("map-y").value = coords.y;
-
-    // Move SVG element instantly
-    const activePinGroup = mapPinsContainer.children[draggingIndex];
-    if (activePinGroup) {
-        activePinGroup.setAttribute("transform", `translate(${coords.x}, ${coords.y})`);
+// Redraw connecting route paths instantly in Leaflet
+function redrawRoutePath() {
+    if (routeLine) {
+        map.removeLayer(routeLine);
     }
 
-    // Refresh route lines and tooltip
-    redrawRoutePath();
-    showTooltip(coords.x, coords.y);
+    const sortedMemories = [...memories].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const latlngs = sortedMemories.map(m => [m.lat, m.lng]);
+
+    if (latlngs.length > 1) {
+        routeLine = L.polyline(latlngs, {
+            color: 'var(--color-accent)',
+            dashArray: '8, 6',
+            weight: 3,
+            opacity: 0.8
+        }).addTo(map);
+    }
 }
 
-// Drag end handler
-function dragEnd() {
-    if (draggingIndex === null) return;
+// Render Pins and Routes on the Leaflet Map
+function renderMapAndRoutes() {
+    // Clear old markers
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
 
-    const activePinGroup = mapPinsContainer.children[draggingIndex];
-    if (activePinGroup) {
-        activePinGroup.classList.remove("dragging");
-    }
+    // Redraw connections
+    redrawRoutePath();
 
-    draggingIndex = null;
-    hideTooltip();
+    // Plot Markers
+    memories.forEach((mem, index) => {
+        const isSelfActive = index === activeIndex;
 
-    // Remove global listeners
-    window.removeEventListener("mousemove", dragMove);
-    window.removeEventListener("touchmove", dragMove);
-    window.removeEventListener("mouseup", dragEnd);
-    window.removeEventListener("touchend", dragEnd);
+        // Create Custom CSS DivIcon
+        const icon = L.divIcon({
+            className: `custom-vintage-pin ${isSelfActive ? 'active' : ''}`,
+            html: `
+                <div class="vintage-pin-dot"></div>
+                <div class="vintage-pin-label">${mem.title.split(' ')[0]}</div>
+            `,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
 
-    // Full render cleanup
-    renderMapAndRoutes();
+        // Add Marker
+        const marker = L.marker([mem.lat, mem.lng], {
+            icon: icon,
+            draggable: true
+        }).addTo(map);
+
+        // Pan to selected pin on load
+        if (isSelfActive && tempMarker === null) {
+            // Gently pan without snapping if map is loaded
+            map.panTo([mem.lat, mem.lng]);
+        }
+
+        // Marker Events
+        marker.on('click', () => {
+            selectMemory(index);
+        });
+
+        marker.on('dragstart', (e) => {
+            e.target.getElement().classList.add('dragging');
+        });
+
+        marker.on('drag', (e) => {
+            const latlng = e.target.getLatLng();
+            memories[index].lat = parseFloat(latlng.lat.toFixed(4));
+            memories[index].lng = parseFloat(latlng.lng.toFixed(4));
+
+            // Sync coordinates form display if dragging the active one
+            if (index === activeIndex) {
+                document.getElementById("map-x").value = memories[index].lat;
+                document.getElementById("map-y").value = memories[index].lng;
+            }
+
+            // Real-time tooltip coordinate tracker
+            marker.bindTooltip(`Lat: ${memories[index].lat}<br>Lng: ${memories[index].lng}`, {
+                permanent: true,
+                direction: 'top',
+                className: 'leaflet-drag-tooltip',
+                offset: [0, -10]
+            }).openTooltip();
+
+            redrawRoutePath();
+        });
+
+        marker.on('dragend', (e) => {
+            e.target.getElement().classList.remove('dragging');
+            marker.unbindTooltip();
+            selectMemory(index);
+        });
+
+        markers.push(marker);
+    });
 }
 
 // Render the Bottom Index List
@@ -292,8 +271,8 @@ memoryForm.addEventListener("submit", (e) => {
 
     const title = document.getElementById("trip-title").value;
     const date = document.getElementById("trip-date").value;
-    const x = parseInt(document.getElementById("map-x").value, 10);
-    const y = parseInt(document.getElementById("map-y").value, 10);
+    const lat = parseFloat(document.getElementById("map-x").value);
+    const lng = parseFloat(document.getElementById("map-y").value);
     const imageOption = document.getElementById("trip-image").value;
     const story = document.getElementById("trip-story").value;
 
@@ -316,8 +295,8 @@ memoryForm.addEventListener("submit", (e) => {
         title,
         country,
         date,
-        x,
-        y,
+        lat,
+        lng,
         image: imageFile,
         story,
         notes: notesSummary
@@ -326,12 +305,22 @@ memoryForm.addEventListener("submit", (e) => {
     memories.push(newMemory);
     activeIndex = memories.length - 1;
 
+    // Clean up temporary click marker
+    if (tempMarker) {
+        map.removeLayer(tempMarker);
+        tempMarker = null;
+    }
+
     memoryForm.reset();
 
     renderActiveJournal();
     renderMapAndRoutes();
     renderMemoryList();
+    
+    // Pan to newly added memory
+    map.flyTo([lat, lng], 5);
 });
 
 // Initial Setup
+initMap();
 selectMemory(0);
